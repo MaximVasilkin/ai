@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CyberOS Terminal Chat (GPT-5)</title>
+    <style>
+        /* Общие настройки страницы */
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #02050c;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            width: 100vw;
+            font-family: 'Consolas', 'Courier New', monospace;
+            overflow: hidden;
+        }
+
+        /* Задний фон с мягкими неоновыми переливами */
+        .neon-bg-glow {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
+            background-color: #02050c;
+            overflow: hidden;
+        }
+
+        /* Светящиеся неоновые сферы */
+        .blob {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(120px);
+            opacity: 0.38;
+            mix-blend-mode: screen;
+            animation: float 22s infinite ease-in-out;
+        }
+
+        .blob-cyan-1 {
+            width: 50vw;
+            height: 50vw;
+            background: radial-gradient(circle, rgba(0, 243, 255, 1) 0%, rgba(0, 243, 255, 0) 70%);
+            top: -10%;
+            left: -10%;
+            animation-duration: 25s;
+        }
+
+        .blob-pink {
+            width: 55vw;
+            height: 55vw;
+            background: radial-gradient(circle, rgba(255, 0, 127, 1) 0%, rgba(255, 0, 127, 0) 70%);
+            bottom: -15%;
+            right: -10%;
+            animation-duration: 28s;
+            animation-delay: -5s;
+        }
+
+        .blob-cyan-2 {
+            width: 40vw;
+            height: 40vw;
+            background: radial-gradient(circle, rgba(0, 243, 255, 0.8) 0%, rgba(0, 243, 255, 0) 70%);
+            bottom: -10%;
+            left: 15%;
+            animation-duration: 20s;
+            animation-delay: -10s;
+        }
+
+        /* Анимация плавного движения неоновых пятен */
+        @keyframes float {
+            0% {
+                transform: translate(0, 0) scale(1);
+            }
+            33% {
+                transform: translate(8vw, 10vh) scale(1.15);
+            }
+            66% {
+                transform: translate(-5vw, -8vh) scale(0.85);
+            }
+            100% {
+                transform: translate(0, 0) scale(1);
+            }
+        }
+
+        /* Контейнер, удерживающий пропорции 16:9 оригинальной картинки и масштабирующийся во весь экран */
+        .cyber-deck-container {
+            position: absolute;
+            top: 0;                         /* Прижато к верху */
+            left: 0;                        /* Прижато к левому краю */
+            transform: scale(1.00);          /* Масштаб увеличения сцены (1.3 = 130%) */
+            transform-origin: top left;     /* Точка увеличения — левый верхний угол */
+            width: 100vw;
+            height: calc(100vw * (9 / 16));
+            min-height: 100vh;
+            min-width: calc(100vh * (16 / 9));
+            aspect-ratio: 16 / 9;
+            box-shadow: 0 0 100px rgba(0, 243, 255, 0.2), 0 0 200px rgba(255, 0, 127, 0.1);
+            overflow: hidden;
+            z-index: 2; /* Поверх неонового фона */
+
+            /* Максимально мягкое, градиентное слияние картинки с неоновым фоном */
+            -webkit-mask-image: radial-gradient(ellipse 85% 85% at 50% 50%, rgba(0,0,0,1) 45%, rgba(0,0,0,0) 98%);
+            mask-image: radial-gradient(ellipse 85% 85% at 50% 50%, rgba(0,0,0,1) 45%, rgba(0,0,0,0) 98%);
+        }
+
+        /* Фоновое изображение */
+        .bg-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        /* Позиционирование оверлея терминала точно на экран ноутбука из версии НАДО */
+        .terminal-overlay {
+            position: absolute;
+            left: 38.1%;
+            top: 24.2%;
+            width: 40.1%;
+            height: 42.5%;
+            border-radius: 5px;
+            overflow: hidden;
+            background-color: rgba(2, 8, 19, 0.93);
+            box-shadow: inset 0 0 30px rgba(0, 243, 255, 0.35);
+            border: 1px solid rgba(0, 243, 255, 0.25);
+            display: flex;
+            flex-direction: column;
+            box-sizing: border-box;
+        }
+
+        /* Эффект CRT-сканирования поверх терминала */
+        .terminal-overlay::after {
+            content: " ";
+            display: block;
+            position: absolute;
+            top: 0; left: 0; bottom: 0; right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.35) 50%), 
+                        linear-gradient(90deg, rgba(0, 243, 255, 0.04), rgba(255, 0, 127, 0.02), rgba(0, 243, 255, 0.04));
+            z-index: 10;
+            background-size: 100% 4px, 6px 100%;
+            pointer-events: none;
+        }
+
+        /* Основной контейнер интерфейса командной строки */
+        .cli-container {
+            flex: 1;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            font-size: clamp(13px, 1.2vw, 22px); 
+            line-height: 1.5;
+            color: #00f3ff; /* Неоновый циан */
+            text-shadow: 0 0 6px rgba(0, 243, 255, 0.6);
+        }
+
+        /* Окно вывода текста */
+        .cli-output {
+            flex: 1;
+            overflow-y: auto;
+            margin-bottom: 12px;
+            padding-right: 8px;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        .cli-output div {
+            margin-bottom: 8px;
+        }
+
+        /* Кастомный скроллбар для вывода */
+        .cli-output::-webkit-scrollbar {
+            width: 6px;
+        }
+        .cli-output::-webkit-scrollbar-thumb {
+            background-color: #00f3ff;
+            border-radius: 3px;
+        }
+
+        /* Строка ввода */
+        .cli-input-line {
+            display: flex;
+            align-items: center;
+            border-top: 1px solid rgba(0, 243, 255, 0.15);
+            padding-top: 10px;
+        }
+
+        /* Промпт командной строки */
+        .prompt {
+            color: #ff007f; /* Неоновый розовый/фуксия для контраста */
+            text-shadow: 0 0 6px rgba(255, 0, 127, 0.6);
+            margin-right: 10px;
+            white-space: nowrap;
+            font-weight: bold;
+        }
+
+        /* Поле ввода */
+        #cli-input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            outline: none;
+            color: #00f3ff;
+            text-shadow: 0 0 6px rgba(0, 243, 255, 0.6);
+            font-family: inherit;
+            font-size: inherit;
+        }
+
+        /* Цветовые схемы системных сообщений */
+        .system {
+            color: #ffaa00; /* Теплый янтарный */
+            text-shadow: 0 0 6px rgba(255, 170, 0, 0.6);
+        }
+        .error {
+            color: #ff3333;
+            text-shadow: 0 0 6px rgba(255, 51, 51, 0.6);
+        }
+        .ai-prefix {
+            color: #00f3ff;
+            text-shadow: 0 0 6px rgba(0, 243, 255, 0.6);
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Задний неоновый фон -->
+    <div class="neon-bg-glow">
+        <div class="blob blob-cyan-1"></div>
+        <div class="blob blob-pink"></div>
+        <div class="blob blob-cyan-2"></div>
+    </div>
+
+    <div class="cyber-deck-container">
+        <!-- Фон (background.jpg должен лежать в той же папке) -->
+        <img src="background.jpg" alt="Cyber Deck Background" class="bg-image" onerror="this.style.display='none'; alert('Изображение фонового рисунка не найдено. Сохраните исходный кадр в ту же директорию под именем background.jpg');">
+        
+        <!-- Терминал -->
+        <div class="terminal-overlay" onclick="focusInput()">
+            <div class="cli-container">
+                <div class="cli-output" id="output"></div>
+                <div class="cli-input-line">
+                    <span class="prompt">guest@cyberos:~$</span>
+                    <input type="text" id="cli-input" autofocus autocomplete="off" spellcheck="false">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- КОНСТАНТЫ НАСТРОЕК API ---
+        const BASE_URL = 'https://api.voidai.app/v1/'; 
+        let API_KEY = 'sk-voidai-iPnPk_ZqPS3dksGLit57GG5qVAbJWGdPN6rMjlpYIWWHIF-WK84jJspfZeReIXLhC-xIvxvm4OT1uE5zm5mQBAWS6G040aBgjq76zSU1aapfZ73dN5v06lsqnJryol59--d-tw'; 
+        const MODEL = 'gpt-5-mini'; 
+
+        // --- ИНИЦИАЛИЗАЦИЯ ДИАЛОГА ---
+        let messageHistory = [
+            { role: "system", content: "You are GPT-5, a highly advanced artificial intelligence. Keep answers concise, clear and format them to fit perfectly inside a retro-cyberpunk terminal window." }
+        ];
+
+        const outputDiv = document.getElementById('output');
+        const cliInput = document.getElementById('cli-input');
+
+        // Стартовое приветствие
+        appendLine('===================================================', 'system');
+        appendLine('            CyberOS v3.0.0 - GPT-5 CORE            ', 'system');
+        appendLine('===================================================', 'system');
+        appendLine('Команды терминала:\n  /help             - справка\n  /clear            - очистить экран\n  /reset            - сбросить контекст диалога\n', 'system');
+        appendLine('Соединение со шлюзом GPT-5 установлено. Протокол обмена активирован.', 'system');
+
+        function focusInput() {
+            cliInput.focus();
+        }
+
+        function appendLine(text, className = '') {
+            const line = document.createElement('div');
+            if (className) {
+                line.className = className;
+            }
+            line.textContent = text;
+            outputDiv.appendChild(line);
+            outputDiv.scrollTop = outputDiv.scrollHeight;
+        }
+
+        cliInput.addEventListener('keydown', async function(e) {
+            if (e.key === 'Enter') {
+                const inputValue = cliInput.value.trim();
+                cliInput.value = '';
+
+                if (!inputValue) return;
+
+                appendLine(`guest@cyberos:~$ ${inputValue}`);
+
+                if (inputValue.startsWith('/')) {
+                    handleCommand(inputValue);
+                    return;
+                }
+
+                await sendToAI(inputValue);
+            }
+        });
+
+        function handleCommand(commandString) {
+            const parts = commandString.split(' ');
+            const cmd = parts[0].toLowerCase();
+
+            if (cmd === '/clear') {
+                outputDiv.innerHTML = '';
+            } else if (cmd === '/help') {
+                appendLine('\nСправка по командам:', 'system');
+                appendLine('  /clear            - Очистить консоль', 'system');
+                appendLine('  /reset            - Сбросить историю диалога', 'system');
+                appendLine('  Для общения просто введите любой текст.\n', 'system');
+            } else if (cmd === '/reset') {
+                messageHistory = [
+                    { role: "system", content: "You are GPT-5, a highly advanced artificial intelligence. Keep answers concise, clear and format them to fit perfectly inside a retro-cyberpunk terminal window." }
+                ];
+                appendLine('[ИНФО]: Контекст диалога успешно очищен.', 'system');
+            } else {
+                appendLine(`[ОШИБКА]: Неизвестная команда "${cmd}". Используйте /help.`, 'error');
+            }
+        }
+
+        async function sendToAI(userInput) {
+            const cleanBaseUrl = BASE_URL.endsWith('/') ? BASE_URL.slice(0, -1) : BASE_URL;
+
+            messageHistory.push({ role: 'user', content: userInput });
+
+            const loadingIndicator = document.createElement('div');
+            loadingIndicator.className = 'system';
+            loadingIndicator.textContent = 'Обработка данных ядром GPT-5...';
+            outputDiv.appendChild(loadingIndicator);
+            outputDiv.scrollTop = outputDiv.scrollHeight;
+
+            try {
+                const response = await fetch(`${cleanBaseUrl}/chat/completions`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${API_KEY}`
+                    },
+                    body: JSON.stringify({
+                        model: MODEL,
+                        messages: messageHistory
+                    })
+                });
+
+                if (outputDiv.contains(loadingIndicator)) {
+                    outputDiv.removeChild(loadingIndicator);
+                }
+
+                if (!response.ok) {
+                    const errorDetails = await response.json().catch(() => ({}));
+                    const errMsg = errorDetails.error?.message || response.statusText;
+                    throw new Error(errMsg);
+                }
+
+                const data = await response.json();
+                const aiResponse = data.choices[0].message.content;
+
+                messageHistory.push({ role: 'assistant', content: aiResponse });
+                printWithTypewriterEffect(aiResponse);
+
+            } catch (error) {
+                if (outputDiv.contains(loadingIndicator)) {
+                    outputDiv.removeChild(loadingIndicator);
+                }
+                appendLine(`[ОШИБКА]: ${error.message}`, 'error');
+                messageHistory.pop();
+            }
+        }
+
+        function printWithTypewriterEffect(text) {
+            cliInput.disabled = true;
+
+            const aiLine = document.createElement('div');
+            
+            const prefix = document.createElement('span');
+            prefix.className = 'ai-prefix';
+            prefix.textContent = 'ai@cyberos:~$ ';
+            aiLine.appendChild(prefix);
+
+            const contentSpan = document.createElement('span');
+            aiLine.appendChild(contentSpan);
+            outputDiv.appendChild(aiLine);
+
+            let index = 0;
+            const speed = 12;
+
+            function typeNextChar() {
+                if (index < text.length) {
+                    contentSpan.textContent += text.charAt(index);
+                    index++;
+                    outputDiv.scrollTop = outputDiv.scrollHeight;
+                    setTimeout(typeNextChar, speed);
+                } else {
+                    cliInput.disabled = false;
+                    cliInput.focus();
+                }
+            }
+
+            typeNextChar();
+        }
+    </script>
+</body>
+</html>
